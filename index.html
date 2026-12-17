@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff0e5">
+  <meta name="description" content="Rozhodca Robo – hravý časovač striedania a počítadlo skóre.">
+  <title>Rozhodca Robo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='24' fill='%23BFE9DA'/%3E%3Cpath d='M48 8v9' stroke='%2351445C' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='7' r='5' fill='%23FFCE70' stroke='%2351445C' stroke-width='3'/%3E%3Crect x='24' y='18' width='48' height='55' rx='13' fill='%23BFE9DA' stroke='%2351445C' stroke-width='4'/%3E%3Crect x='34' y='34' width='10' height='12' rx='5' fill='%2351445C'/%3E%3Crect x='53' y='34' width='10' height='12' rx='5' fill='%2351445C'/%3E%3Cpath d='M38 56q10 10 20 0' fill='none' stroke='%2351445C' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <!-- PWA link je funkčný v nainštalovateľnej verzii; v jednom HTML súbore zostane neaktívny. -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg:#FFF0E5; --surface:#FFFAF3; --surface-2:#FFE8DC; --surface-3:#E8F4ED;
+      --text:#493B52; --muted:#887988; --line:#E0C1B8; --ink:#675267;
+      --accent:#F18F7F; --mint:#78D2B9; --yellow:#FFDC79; --lavender:#C5B9EF;
+      --danger:#BF5964; --timer:#FFF0B6; --timer-text:#51445C;
+      --shadow:rgba(95,65,82,.17); --card-shadow:4px 5px 0 var(--shadow);
+      --team-a:#739FCE; --team-b:#CF7D83;
+    }
+    :root[data-theme="dark"] {
+      color-scheme:dark;
+      --bg:#1C2128; --surface:#252C35; --surface-2:#303944; --surface-3:#35463F;
+      --text:#F4F4F0; --muted:#B7C0C8; --line:#4D5965; --ink:#8996A1;
+      --accent:#D99483; --mint:#80CDB7; --yellow:#D9BD75; --lavender:#A9A0D4;
+      --danger:#D88B91; --timer:#303A44; --timer-text:#F4F4F0;
+      --shadow:rgba(0,0,0,.32); --card-shadow:3px 4px 0 var(--shadow);
+      --team-a:#789BC3; --team-b:#C57E83;
+    }
+    *{box-sizing:border-box}
+    html{min-height:100%;background:var(--bg)}
+    body{margin:0;min-height:100vh;min-height:100dvh;color:var(--text);background:
+      radial-gradient(circle at 8% 10%,color-mix(in srgb,var(--ink),transparent 91%) 0 1.4px,transparent 1.8px) 0 0/19px 19px,
+      radial-gradient(ellipse at 92% 0%,color-mix(in srgb,var(--yellow),transparent 72%),transparent 35%),var(--bg);
+      font-family:"Trebuchet MS","Arial Rounded MT Bold","Comic Sans MS",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    button,input{font:inherit} button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+    .app-shell{width:min(900px,100%);margin:0 auto;padding:18px 22px calc(26px + env(safe-area-inset-bottom))}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 22px;padding:10px 13px;border:2px solid var(--ink);border-radius:20px 17px 22px 18px;background:var(--surface);box-shadow:var(--card-shadow);transform:rotate(-.12deg)}
+    .brand{display:flex;align-items:center;gap:11px;min-width:0}
+    .robot-mark{width:58px;height:58px;flex:none;display:grid;place-items:center;border:2px solid var(--ink);border-radius:17px 14px 18px 13px;background:var(--yellow);box-shadow:2px 3px 0 var(--shadow);transform:rotate(-3deg)}
+    .robot-mark svg{width:54px;height:54px}
+    .brand-title{font-size:clamp(17px,3vw,23px);line-height:1;font-weight:1000;letter-spacing:.015em}
+    .brand-subtitle{margin-top:5px;color:var(--muted);font-size:10px;font-weight:900;letter-spacing:.085em;text-transform:uppercase}
+    .top-actions{display:flex;align-items:center;gap:8px;flex:none}
+    .icon-button,.install-button{height:46px;border:2px solid var(--ink);border-radius:14px 12px 15px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;box-shadow:2px 3px 0 var(--shadow);transition:transform .12s,box-shadow .12s}
+    .icon-button{width:46px;padding:0;color:var(--text);background:var(--surface-2)} .icon-button svg{width:22px;height:22px}
+    .install-button{padding:0 12px;color:#3D4B46;background:var(--mint);font-size:12px;font-weight:1000}
+    .icon-button:active,.install-button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+    .install-button[hidden]{display:none}
+    .score-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 11px 3px}
+    .section-label{display:inline-flex;align-items:center;gap:7px;color:var(--text);font-size:12px;font-weight:1000;letter-spacing:.095em;text-transform:uppercase}
+    .section-label::before{content:"✿";color:var(--accent);font-size:17px}
+    .tap-hint{color:var(--muted);font-size:11px;font-weight:800}
+    .scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+    .team-card{--team-color:var(--team-a);--team-ink:#fff;position:relative;min-width:0;overflow:hidden;border:2.5px solid var(--ink);border-radius:22px 18px 23px 19px;background:var(--surface);box-shadow:var(--card-shadow);transition:transform .12s,box-shadow .12s}
+    .team-card:nth-child(1){transform:rotate(-.28deg)}.team-card:nth-child(2){transform:rotate(.28deg)}
+    .team-card::before{content:"";position:absolute;inset:0 auto 0 0;width:9px;background:var(--team-color)}
+    .team-card::after{content:"";position:absolute;right:-20px;bottom:-29px;width:95px;height:95px;border:2px dashed color-mix(in srgb,var(--team-color),transparent 25%);border-radius:50%;pointer-events:none;opacity:.65}
+    .team-main{position:relative;z-index:1;width:100%;min-height:196px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:9px;padding:17px 18px 15px 23px;border:0;background:transparent;text-align:left;color:var(--text);cursor:pointer}
+    .team-main:active{transform:scale(.985)}
+    .team-name{display:block;max-width:calc(100% - 34px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px;font-weight:1000;letter-spacing:.065em;text-transform:uppercase}
+    .team-score{display:block;color:var(--team-color);font-size:clamp(76px,12vw,112px);font-weight:1000;line-height:.91;letter-spacing:-.075em;font-variant-numeric:tabular-nums;text-shadow:2px 3px 0 var(--shadow)}
+    .team-add-hint{display:flex;align-items:center;gap:7px;color:var(--team-color);font-size:12px;font-weight:1000;letter-spacing:.025em}
+    .team-add-hint b{display:inline-grid;place-items:center;width:25px;height:25px;border:2px solid var(--team-color);border-radius:9px;background:color-mix(in srgb,var(--team-color),var(--surface) 88%);font-size:19px;line-height:1}
+    .minus-point{position:absolute;z-index:3;top:10px;right:10px;width:38px;height:38px;border:2px solid var(--ink);border-radius:12px 10px 12px 10px;color:var(--text);background:var(--surface-2);font-size:22px;font-weight:1000;line-height:1;cursor:pointer;box-shadow:1px 2px 0 var(--shadow)}
+    .minus-point:active{transform:translateY(2px);box-shadow:none}
+    .timer-panel{position:relative;overflow:hidden;margin-top:19px;padding:21px 23px 20px;border:2.5px solid var(--ink);border-radius:26px 22px 27px 22px;background:var(--timer);box-shadow:var(--card-shadow)}
+    .timer-panel::after{content:"✦";position:absolute;right:19px;top:8px;color:var(--accent);font-size:54px;line-height:1;opacity:.6;transform:rotate(12deg);pointer-events:none}
+    .timer-topline{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .timer-kicker{color:var(--muted);font-size:12px;font-weight:1000;letter-spacing:.12em;text-transform:uppercase}
+    .status-pill{display:none;align-items:center;gap:7px;padding:6px 10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--surface);color:var(--muted);font-size:10px;font-weight:1000;letter-spacing:.06em;text-transform:uppercase}
+    .status-pill.visible{display:inline-flex}.status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+    .status-pill.running{color:#367763;background:#D9F0E6}.status-pill.running .status-dot{background:#45A982;box-shadow:0 0 0 4px #45A98225;animation:pulse 1.7s infinite}
+    @keyframes pulse{50%{box-shadow:0 0 0 7px transparent}}
+    .countdown-wrap{position:relative;z-index:1;text-align:center;padding:17px 0 16px}
+    .countdown{color:var(--timer-text);font-size:clamp(90px,19vw,154px);font-weight:1000;line-height:.96;letter-spacing:-.085em;font-variant-numeric:tabular-nums;text-shadow:2px 3px 0 var(--shadow)}
+    .countdown-caption{margin-top:9px;color:var(--muted);font-size:12px;font-weight:800}
+    .progress-track{height:13px;overflow:hidden;border:2px solid var(--ink);border-radius:999px;background:var(--surface)}
+    .progress-fill{width:0%;height:100%;border-radius:inherit;background:repeating-linear-gradient(135deg,#F0A08C 0 9px,#F6B7A7 9px 18px);transition:width .15s linear}
+    .timer-meta{display:flex;justify-content:space-between;gap:12px;margin-top:12px;color:var(--muted);font-size:10px;font-weight:1000;letter-spacing:.06em}
+    .timer-meta strong{margin-left:5px;color:var(--text);font-size:13px;font-variant-numeric:tabular-nums}
+    .main-controls{margin-top:16px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+    .start-button{min-height:68px;padding:10px 18px;border:2.5px solid var(--ink);border-radius:17px 14px 18px 15px;background:var(--mint);color:#354C45;font-size:clamp(17px,3vw,21px);font-weight:1000;letter-spacing:.02em;cursor:pointer;box-shadow:0 5px 0 var(--shadow);transition:transform .12s,box-shadow .12s}
+    .start-button svg{width:22px;height:22px;margin-right:8px;vertical-align:-5px}
+    .start-button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--shadow)}
+    .reset-button{min-width:58px;min-height:58px;padding:0 12px;border:2px solid var(--ink);border-radius:15px 12px 15px 12px;background:var(--surface-2);color:var(--text);font-size:11px;font-weight:1000;cursor:pointer;box-shadow:0 4px 0 var(--shadow)}
+    .reset-button svg{display:block;width:21px;height:21px;margin:0 auto 3px}
+    .reset-button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+    .small-note{text-align:center;margin:14px 0 0;color:var(--muted);font-size:10px;font-weight:800}
+    /* Modálne okná */
+    .modal-backdrop{position:fixed;z-index:30;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(14,18,24,.68);backdrop-filter:blur(6px)}
+    .modal-backdrop.open{display:flex}
+    .settings-modal,.alert-modal{width:min(540px,100%);max-height:min(91dvh,850px);overflow:auto;border:2.5px solid var(--ink);border-radius:25px 21px 26px 22px;background:var(--surface);color:var(--text);padding:21px;box-shadow:7px 8px 0 rgba(0,0,0,.22)}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+    .modal-title{margin:0;font-size:22px;font-weight:1000;letter-spacing:-.02em}
+    .close-button{width:40px;height:40px;border:2px solid var(--ink);border-radius:12px;color:var(--text);background:var(--surface-2);font-size:24px;line-height:1;cursor:pointer}
+    .settings-section{padding:14px 0;border-top:1.5px dashed var(--line)}.settings-section:first-of-type{border-top:0;padding-top:0}
+    .settings-section h3{margin:0 0 11px;color:var(--text);font-size:12px;font-weight:1000;letter-spacing:.06em;text-transform:uppercase}
+    .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+    .field{min-width:0;display:flex;flex-direction:column;gap:6px}
+    .field label{color:var(--muted);font-size:11px;font-weight:900}
+    .field input[type="text"],.field input[type="number"]{width:100%;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px 10px 13px 10px;outline:none;background:var(--surface-2);color:var(--text);font-weight:800}
+    .field input:focus{border-color:var(--accent)}
+    .color-line{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 9px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2)}
+    .color-line input[type="color"]{width:36px;height:34px;padding:0;border:2px solid var(--ink);border-radius:10px;background:transparent;overflow:hidden;cursor:pointer}
+    .color-line span{color:var(--muted);font-size:11px;font-weight:800}
+    .segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:5px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface-2)}
+    .segmented button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:12px;font-weight:1000;cursor:pointer}
+    .segmented button.active{background:var(--surface);color:var(--text);outline:1.5px solid var(--ink);box-shadow:0 2px 0 var(--shadow)}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;color:var(--text);font-size:13px;font-weight:900}
+    .switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:48px;height:28px;border:1.5px solid var(--ink);border-radius:999px;background:var(--surface-2);cursor:pointer;transition:background .16s}
+    .switch::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border:1px solid var(--ink);border-radius:50%;background:var(--surface);box-shadow:0 1px 2px var(--shadow);transition:transform .16s}
+    .switch:checked{background:var(--mint)}.switch:checked::after{transform:translateX(19px)}
+    .test-sound{width:100%;min-height:44px;margin-top:8px;border:1.5px solid var(--ink);border-radius:12px;background:var(--surface-2);color:var(--text);font-size:12px;font-weight:1000;cursor:pointer}
+    .reset-score{width:100%;min-height:45px;border:1.5px solid color-mix(in srgb,var(--danger),transparent 25%);border-radius:12px;background:transparent;color:var(--danger);font-size:12px;font-weight:1000;cursor:pointer}
+    .install-help{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-2);color:var(--muted);font-size:10px;line-height:1.5}
+    .modal-actions{margin-top:15px}.save-button{width:100%;min-height:51px;border:2px solid var(--ink);border-radius:14px;background:var(--mint);color:#354C45;font-size:14px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 var(--shadow)}
+    .alert-modal{width:min(440px,100%);padding:27px 23px 23px;text-align:center;border-width:3px;background:var(--yellow);color:#4B4052;animation:alert-pop .28s ease-out}
+    @keyframes alert-pop{from{opacity:0;transform:scale(.9) rotate(-2deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+    .alert-mascot{width:96px;height:96px;margin:0 auto 7px;display:grid;place-items:center}
+    .alert-mascot svg{width:96px;height:96px}
+    .alert-kicker{margin:0;color:#786779;font-size:12px;font-weight:1000;letter-spacing:.13em;text-transform:uppercase}
+    .alert-title{margin:5px 0 7px;font-size:clamp(31px,8vw,43px);line-height:1;font-weight:1000;letter-spacing:-.035em}
+    .alert-copy{margin:0 0 19px;color:#675A6D;font-size:13px;font-weight:800}
+    .continue-button{width:100%;min-height:58px;border:2.5px solid #55465A;border-radius:15px;background:#BFE9DA;color:#354C45;font-size:16px;font-weight:1000;cursor:pointer;box-shadow:0 4px 0 rgba(65,49,67,.2)}
+    .continue-button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(65,49,67,.2)}
+    @media(min-width:760px){.app-shell{padding-top:27px}.topbar{margin-bottom:28px}.team-main{min-height:224px;padding:20px 23px 18px 28px}.timer-panel{margin-top:22px;padding:27px 36px 24px}.countdown-wrap{padding:22px 0 20px}.start-button{min-height:74px}}
+    @media(max-width:540px){.app-shell{padding:11px 11px calc(19px + env(safe-area-inset-bottom))}.topbar{margin-bottom:18px;padding:8px 9px;gap:6px}.robot-mark{width:49px;height:49px;border-radius:14px}.robot-mark svg{width:48px;height:48px}.brand{gap:8px}.brand-title{font-size:16px}.brand-subtitle{font-size:8px;letter-spacing:.04em}.top-actions{gap:5px}.icon-button{width:43px;height:43px}.install-button{height:43px;padding:0 8px;font-size:10px}.score-heading{margin-bottom:8px}.section-label{font-size:10px}.tap-hint{font-size:9px}.scoreboard{gap:9px}.team-card{border-radius:18px 15px 19px 16px}.team-main{min-height:174px;padding:14px 9px 12px 15px;gap:7px}.team-name{font-size:9px;letter-spacing:.035em;max-width:calc(100% - 31px)}.team-score{font-size:clamp(67px,19vw,92px)}.team-add-hint{font-size:10px;gap:5px}.team-add-hint b{width:22px;height:22px;font-size:17px}.minus-point{top:7px;right:7px;width:34px;height:34px;font-size:20px}.timer-panel{margin-top:15px;padding:17px 12px 14px;border-radius:22px}.timer-panel::after{right:10px;top:7px;font-size:42px}.timer-kicker{font-size:10px}.status-pill{font-size:8px;padding:5px 7px}.countdown-wrap{padding:17px 0 14px}.countdown{font-size:clamp(84px,24vw,118px)}.countdown-caption{font-size:10px;margin-top:7px}.timer-meta{font-size:8px;margin-top:10px}.timer-meta strong{font-size:11px}.main-controls{margin-top:13px;grid-template-columns:1fr 55px;gap:8px}.start-button{min-height:63px;padding:8px 6px;font-size:16px}.start-button svg{width:20px;height:20px;margin-right:5px}.reset-button{min-width:55px;min-height:55px;padding:0 5px;font-size:9px}.small-note{font-size:9px;margin-top:10px}.settings-modal{padding:17px 14px}.field-grid{grid-template-columns:1fr 1fr;gap:9px}.field-grid .field:only-child{grid-column:1/-1}.field input[type=text],.field input[type=number]{height:43px}.alert-modal{padding:22px 17px 18px}}
+    @media(max-width:350px){.brand-subtitle{display:none}.brand-title{font-size:14px}.tap-hint{display:none}.team-main{min-height:156px;padding-left:13px}.team-score{font-size:64px}.team-name{font-size:8px}.team-add-hint{font-size:9px}.countdown{font-size:79px}.timer-kicker{font-size:9px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="robot-mark"><svg viewBox="0 0 96 96" role="img" aria-label="Robot Robo s píšťalkou" xmlns="http://www.w3.org/2000/svg">
+  <path d="M48 8v9" stroke="#51445C" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="7" r="5" fill="#FFCE70" stroke="#51445C" stroke-width="3"/>
+  <path d="M24 25Q24 17 34 17h28q10 0 10 10v35q0 12-12 12H36Q24 74 24 62Z" fill="#BFE9DA" stroke="#51445C" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M19 38Q14 38 14 45v12q0 7 8 7h3V38Z" fill="#FFB5A5" stroke="#51445C" stroke-width="4"/>
+  <path d="M73 40h8q7 0 7 8v7q0 8-8 8h-7" fill="#FFB5A5" stroke="#51445C" stroke-width="4" stroke-linecap="round"/>
+  <rect x="34" y="34" width="10" height="12" rx="5" fill="#51445C"/><rect x="53" y="34" width="10" height="12" rx="5" fill="#51445C"/>
+  <path d="M38 56q10 10 20 0" fill="none" stroke="#51445C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M43 74v8m10-8v8" stroke="#51445C" stroke-width="5" stroke-linecap="round"/><path d="M34 84h28" stroke="#51445C" stroke-width="5" stroke-linecap="round"/>
+  <path d="M5 80 20 71l8 13-15 9Z" fill="#FFDC79" stroke="#51445C" stroke-width="3" stroke-linejoin="round"/><path d="m22 75 7-5m-2 12 8-3" stroke="#51445C" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M80 17q8 4 9 12m-5-17q11 5 12 16" fill="none" stroke="#F08C7C" stroke-width="3.5" stroke-linecap="round"/>
+</svg></div>
+        <div><div class="brand-title">ROZHODCA ROBO</div><div class="brand-subtitle">Tvoj parťák pri zápase</div></div>
+      </div>
+      <div class="top-actions">
+        <button class="install-button" id="installBtn" hidden type="button">＋ Inštalovať</button>
+        <button class="icon-button" id="settingsBtn" type="button" aria-label="Nastavenia" title="Nastavenia">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.2 2.1-1.4-.5a8 8 0 0 1-1.6.9l-.2 1.5h-2.4l-.3-1.5a8 8 0 0 1-1.6-.9l-1.4.5-1.2-2.1 1.1-.9a7 7 0 0 1 0-1.9l-1.1-.9 1.2-2.1 1.4.5a8 8 0 0 1 1.6-.9l.3-1.5h2.4l.2 1.5a8 8 0 0 1 1.6.9l1.4-.5 1.2 2.1-1.1.9a7 7 0 0 1 0 1.8Z" transform="translate(-1 -1) scale(1.08)"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section aria-label="Skóre tímov">
+      <div class="score-heading"><div class="section-label">Skóre zápasu</div><div class="tap-hint">Ťukni na tím pre +1 bod</div></div>
+      <div class="scoreboard">
+        <article class="team-card" id="teamCardA" style="--team-color:#739FCE">
+          <button class="team-main" id="addA" type="button" aria-label="Pridať bod tímu A">
+            <span class="team-name" id="teamNameA">MODRÝ TÍM</span><strong class="team-score" id="scoreA" aria-live="polite">0</strong><span class="team-add-hint"><b>＋</b> PRIDAŤ BOD</span>
+          </button>
+          <button class="minus-point" id="minusA" type="button" aria-label="Odobrať bod tímu A" title="Odobrať bod">−</button>
+        </article>
+        <article class="team-card" id="teamCardB" style="--team-color:#CF7D83">
+          <button class="team-main" id="addB" type="button" aria-label="Pridať bod tímu B">
+            <span class="team-name" id="teamNameB">ČERVENÝ TÍM</span><strong class="team-score" id="scoreB" aria-live="polite">0</strong><span class="team-add-hint"><b>＋</b> PRIDAŤ BOD</span>
+          </button>
+          <button class="minus-point" id="minusB" type="button" aria-label="Odobrať bod tímu B" title="Odobrať bod">−</button>
+        </article>
+      </div>
+    </section>
+
+    <section class="timer-panel" aria-label="Časovač striedania">
+      <div class="timer-topline"><div class="timer-kicker">Čas do striedania</div><div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">BEŽÍ</span></div></div>
+      <div class="countdown-wrap"><div class="countdown" id="countdown" role="timer" aria-live="off">03:00</div><div class="countdown-caption" id="countdownCaption">Nastavený interval striedania</div></div>
+      <div class="progress-track" aria-label="Priebeh intervalu"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="timer-meta"><span>ČAS ZÁPASU <strong id="elapsed">00:00</strong></span><span>INTERVAL <strong id="intervalLabel">3 min</strong></span></div>
+      <div class="main-controls">
+        <button class="start-button" id="startPauseBtn" type="button"><svg id="startPauseIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span id="startPauseText">SPUSTIŤ ČAS</span></button>
+        <button class="reset-button" id="resetBtn" type="button" aria-label="Vynulovať čas" title="Vynulovať čas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg>RESET</button>
+      </div>
+    </section>
+    <p class="small-note">Ťukni na skóre tímu alebo spusti časovač. Robo sa postará o píšťalku.</p>
+  </main>
+
+  <div class="modal-backdrop" id="settingsBackdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <section class="settings-modal">
+      <div class="modal-head"><h2 class="modal-title" id="settingsTitle">⚙ Nastavenia</h2><button class="close-button" id="closeSettings" type="button" aria-label="Zavrieť">×</button></div>
+      <div class="settings-section"><h3>Čas striedania</h3><div class="field-grid">
+        <div class="field"><label for="intervalInput">Interval v minútach</label><input id="intervalInput" type="number" min="0.25" max="60" step="0.25" value="3"></div>
+        <div class="field"><label>Vybraný interval</label><div class="color-line"><span id="intervalPreview">Každé 3 minúty</span></div></div>
+      </div></div>
+      <div class="settings-section"><h3>Názvy tímov</h3><div class="field-grid">
+        <div class="field"><label for="teamAInput">Tím A</label><input id="teamAInput" type="text" maxlength="20" value="Modrý tím"></div>
+        <div class="field"><label for="teamBInput">Tím B</label><input id="teamBInput" type="text" maxlength="20" value="Červený tím"></div>
+        <div class="field"><label for="colorAInput">Farba tímu A</label><div class="color-line"><input id="colorAInput" type="color" value="#739fce"><span>Vybrať farbu</span></div></div>
+        <div class="field"><label for="colorBInput">Farba tímu B</label><div class="color-line"><input id="colorBInput" type="color" value="#cf7d83"><span>Vybrať farbu</span></div></div>
+      </div></div>
+      <div class="settings-section"><h3>Vzhľad</h3><div class="segmented" role="group" aria-label="Téma aplikácie">
+        <button type="button" data-theme-choice="light">Svetlá</button><button type="button" data-theme-choice="dark">Tabuľa</button><button type="button" data-theme-choice="system">Systém</button>
+      </div></div>
+      <div class="settings-section"><h3>Upozornenia</h3>
+        <label class="toggle-row">Zvuk píšťalky <input class="switch" id="soundToggle" type="checkbox" checked></label>
+        <label class="toggle-row">Vibrácie telefónu <input class="switch" id="vibrationToggle" type="checkbox" checked></label>
+        <button class="test-sound" id="testWhistleBtn" type="button">▶ Vyskúšať píšťalku</button>
+      </div>
+      <div class="settings-section"><h3>Správa zápasu</h3><button class="reset-score" id="resetScoreBtn" type="button">Vynulovať skóre oboch tímov</button>
+        <div class="install-help">Skóre a nastavenia sa ukladajú v tomto zariadení. PWA verzia je dostupná offline po prvom načítaní.</div>
+      </div>
+      <div class="modal-actions"><button class="save-button" id="saveSettingsBtn" type="button">Uložiť nastavenia</button></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="whistleBackdrop" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle" aria-describedby="alertCopy">
+    <section class="alert-modal">
+      <div class="alert-mascot"><svg viewBox="0 0 96 96" role="img" aria-label="Robot Robo s píšťalkou" xmlns="http://www.w3.org/2000/svg">
+  <path d="M48 8v9" stroke="#51445C" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="7" r="5" fill="#FFCE70" stroke="#51445C" stroke-width="3"/>
+  <path d="M24 25Q24 17 34 17h28q10 0 10 10v35q0 12-12 12H36Q24 74 24 62Z" fill="#BFE9DA" stroke="#51445C" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M19 38Q14 38 14 45v12q0 7 8 7h3V38Z" fill="#FFB5A5" stroke="#51445C" stroke-width="4"/>
+  <path d="M73 40h8q7 0 7 8v7q0 8-8 8h-7" fill="#FFB5A5" stroke="#51445C" stroke-width="4" stroke-linecap="round"/>
+  <rect x="34" y="34" width="10" height="12" rx="5" fill="#51445C"/><rect x="53" y="34" width="10" height="12" rx="5" fill="#51445C"/>
+  <path d="M38 56q10 10 20 0" fill="none" stroke="#51445C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M43 74v8m10-8v8" stroke="#51445C" stroke-width="5" stroke-linecap="round"/><path d="M34 84h28" stroke="#51445C" stroke-width="5" stroke-linecap="round"/>
+  <path d="M5 80 20 71l8 13-15 9Z" fill="#FFDC79" stroke="#51445C" stroke-width="3" stroke-linejoin="round"/><path d="m22 75 7-5m-2 12 8-3" stroke="#51445C" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M80 17q8 4 9 12m-5-17q11 5 12 16" fill="none" stroke="#F08C7C" stroke-width="3.5" stroke-linecap="round"/>
+</svg></div><p class="alert-kicker">Čas vypršal</p><h2 class="alert-title" id="alertTitle">STRIEDANIE!</h2>
+      <p class="alert-copy" id="alertCopy">Vymeň hráčov a pokračuj v zápase.</p>
+      <button class="continue-button" id="continueBtn" type="button">▶ Pokračovať v hre</button>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+    const STORAGE_KEY = 'rozhodca-robo-state-v2';
+    const defaults = {
+      settings:{intervalSeconds:180,teamA:'Modrý tím',teamB:'Červený tím',colorA:'#739fce',colorB:'#cf7d83',theme:'light',sound:true,vibration:true},
+      score:{a:0,b:0},
+      match:{elapsedMs:0,running:false,startedAt:null,lastWhistleIndex:0,pending:false}
+    };
+    const $ = id => document.getElementById(id);
+    const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
+    const clone = obj => JSON.parse(JSON.stringify(obj));
+    let state = loadState();
+    let audioContext = null, ticker = null, deferredInstallPrompt = null, wakeLock = null, lastSavedSecond = -1;
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('rozhodca-robo-state-v1');
+        if(!raw) return clone(defaults);
+        const parsed = JSON.parse(raw);
+        const settings = {...defaults.settings,...(parsed.settings||{})};
+        settings.intervalSeconds = clamp(Number(settings.intervalSeconds)||180,15,3600);
+        settings.teamA = String(settings.teamA||'Tím A').slice(0,20);
+        settings.teamB = String(settings.teamB||'Tím B').slice(0,20);
+        settings.colorA = safeColor(settings.colorA,defaults.settings.colorA);
+        settings.colorB = safeColor(settings.colorB,defaults.settings.colorB);
+        settings.theme = ['light','dark','system'].includes(settings.theme)?settings.theme:'light';
+        settings.sound = settings.sound !== false; settings.vibration = settings.vibration !== false;
+        const match = {...defaults.match,...(parsed.match||{})};
+        match.elapsedMs = Math.max(0,Number(match.elapsedMs)||0);
+        match.running = Boolean(match.running && Number.isFinite(Number(match.startedAt)));
+        match.startedAt = match.running ? Number(match.startedAt) : null;
+        match.lastWhistleIndex = Math.max(0,Math.floor(Number(match.lastWhistleIndex)||0));
+        match.pending = Boolean(match.pending);
+        if(match.pending){match.running=false;match.startedAt=null;}
+        return {settings,score:{a:Math.max(0,Math.floor(Number(parsed.score?.a)||0)),b:Math.max(0,Math.floor(Number(parsed.score?.b)||0))},match};
+      }catch(_){return clone(defaults);}
+    }
+    function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(_){/* local file alebo súkromné okno môže blokovať úložisko */}}
+    function safeColor(value,fallback){return /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;}
+    function intervalMs(){return clamp(Number(state.settings.intervalSeconds)||180,15,3600)*1000;}
+    function elapsedNow(){return Math.max(0,Number(state.match.elapsedMs)||0)+(state.match.running&&state.match.startedAt?Math.max(0,Date.now()-state.match.startedAt):0);}
+    function formatTime(ms){const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+    function formatInterval(){const mins=intervalMs()/60000;return Number.isInteger(mins)?`${mins} min`:`${mins.toLocaleString('sk-SK')} min`;}
+    function safeContrast(hex){
+      const h=safeColor(hex,'#739fce').slice(1);
+      const rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+      const lum=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+      return lum>.48?'#36404A':'#FFFFFF';
+    }
+    function resolvedTheme(){
+      if(state.settings.theme==='system') return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+      return state.settings.theme;
+    }
+    function applyTheme(){
+      const dark=resolvedTheme()==='dark';
+      document.documentElement.dataset.theme=dark?'dark':'light';
+      const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=dark?'#1C2128':'#FFF0E5';
+      document.querySelectorAll('[data-theme-choice]').forEach(btn=>{const on=btn.dataset.themeChoice===state.settings.theme;btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(on));});
+    }
+    function applyTeams(){
+      $('teamNameA').textContent=state.settings.teamA||'Tím A';$('teamNameB').textContent=state.settings.teamB||'Tím B';
+      const ca=safeColor(state.settings.colorA,defaults.settings.colorA), cb=safeColor(state.settings.colorB,defaults.settings.colorB);
+      $('teamCardA').style.setProperty('--team-color',ca);$('teamCardA').style.setProperty('--team-ink',safeContrast(ca));
+      $('teamCardB').style.setProperty('--team-color',cb);$('teamCardB').style.setProperty('--team-ink',safeContrast(cb));
+      $('scoreA').textContent=state.score.a;$('scoreB').textContent=state.score.b;
+      $('addA').setAttribute('aria-label',`Pridať bod tímu ${state.settings.teamA}`);$('addB').setAttribute('aria-label',`Pridať bod tímu ${state.settings.teamB}`);
+      $('minusA').setAttribute('aria-label',`Odobrať bod tímu ${state.settings.teamA}`);$('minusB').setAttribute('aria-label',`Odobrať bod tímu ${state.settings.teamB}`);
+    }
+    function updateDisplay(){
+      const interval=intervalMs(), elapsed=elapsedNow();
+      const remainder=elapsed%interval;
+      const remaining=state.match.pending?0:(remainder===0?interval:interval-remainder);
+      $('countdown').textContent=formatTime(remaining);
+      $('elapsed').textContent=formatTime(elapsed);
+      $('intervalLabel').textContent=formatInterval();
+      $('progressFill').style.width=state.match.pending?'100%':`${Math.min(100,(remainder/interval)*100)}%`;
+      const status=$('statusPill');
+      status.classList.toggle('visible',state.match.running||elapsed>0);
+      status.classList.toggle('running',state.match.running);
+      $('statusText').textContent=state.match.running?'ČAS BEŽÍ':'PAUZA';
+      $('startPauseText').textContent=state.match.running?'PAUZA':(elapsed>0?'POKRAČOVAŤ':'SPUSTIŤ ČAS');
+      $('startPauseIcon').innerHTML=state.match.running?'<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';
+      $('countdownCaption').textContent=state.match.running?'Odpočet beží':(elapsed>0?'Odpočet je pozastavený':'Stlač SPUSTIŤ ČAS a začni zápas');
+      const currentSec=Math.floor(elapsed/1000);if(currentSec!==lastSavedSecond){saveState();lastSavedSecond=currentSec;}
+      $('whistleBackdrop').classList.toggle('open',state.match.pending);
+    }
+    function playWhistle(){
+      if(state.settings.sound){
+        try{
+          const Ctx=window.AudioContext||window.webkitAudioContext;
+          if(Ctx){audioContext=audioContext||new Ctx();if(audioContext.state==='suspended')audioContext.resume();
+            const now=audioContext.currentTime;
+            [0,.32].forEach((offset,i)=>{const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+              osc.type='sine';osc.frequency.setValueAtTime(i?2220:2050,now+offset);osc.frequency.linearRampToValueAtTime(i?2520:2400,now+offset+.12);osc.frequency.linearRampToValueAtTime(i?2320:2200,now+offset+.48);
+              gain.gain.setValueAtTime(.0001,now+offset);gain.gain.linearRampToValueAtTime(.2,now+offset+.03);gain.gain.setValueAtTime(.17,now+offset+.28);gain.gain.exponentialRampToValueAtTime(.0001,now+offset+.57);
+              osc.connect(gain);gain.connect(audioContext.destination);osc.start(now+offset);osc.stop(now+offset+.6);
+            });
+          }
+        }catch(_){/* Zvuk môže byť v prehliadači blokovaný. */}
+      }
+      if(state.settings.vibration&&navigator.vibrate){try{navigator.vibrate([180,80,180]);}catch(_){}}
+    }
+    function tick(){
+      if(state.match.running){
+        const elapsed=elapsedNow(), index=Math.floor(elapsed/intervalMs());
+        if(index>state.match.lastWhistleIndex){
+          state.match.elapsedMs=index*intervalMs();state.match.startedAt=null;state.match.running=false;
+          state.match.lastWhistleIndex=index;state.match.pending=true;
+          saveState();releaseWakeLock();playWhistle();updateDisplay();$('continueBtn').focus();return;
+        }
+      }
+      updateDisplay();
+    }
+    function startTicker(){if(ticker)clearInterval(ticker);ticker=setInterval(tick,120);tick();}
+    async function acquireWakeLock(){if(!('wakeLock'in navigator)||!state.match.running)return;try{wakeLock=await navigator.wakeLock.request('screen');}catch(_){wakeLock=null;}}
+    async function releaseWakeLock(){try{if(wakeLock)await wakeLock.release();}catch(_){}wakeLock=null;}
+    function unlockAudio(){if(!audioContext&&(window.AudioContext||window.webkitAudioContext)){try{const Ctx=window.AudioContext||window.webkitAudioContext;audioContext=new Ctx();}catch(_){}}if(audioContext&&audioContext.state==='suspended')audioContext.resume().catch(()=>{});}
+    function startPause(){
+      if(state.match.pending)return;
+      if(state.match.running){tick();if(state.match.pending)return;state.match.elapsedMs=elapsedNow();state.match.running=false;state.match.startedAt=null;releaseWakeLock();}
+      else{unlockAudio();state.match.startedAt=Date.now();state.match.running=true;acquireWakeLock();}
+      saveState();updateDisplay();
+    }
+    function continueGame(){
+      if(!state.match.pending)return;
+      state.match.pending=false;state.match.startedAt=Date.now();state.match.running=true;unlockAudio();saveState();updateDisplay();acquireWakeLock();$('startPauseBtn').focus();
+    }
+    function resetTimer(){
+      if(!confirm('Vynulovať čas zápasu? Skóre tímov zostane zachované.'))return;
+      state.match.elapsedMs=0;state.match.running=false;state.match.startedAt=null;state.match.lastWhistleIndex=0;state.match.pending=false;
+      releaseWakeLock();saveState();updateDisplay();
+    }
+    function changeScore(team,delta){state.score[team]=Math.max(0,(Number(state.score[team])||0)+delta);applyTeams();saveState();}
+    function openSettings(){
+      $('intervalInput').value=(Number(state.settings.intervalSeconds)||180)/60;
+      $('intervalPreview').textContent=`Každých ${(Number(state.settings.intervalSeconds)||180)/60} min`;
+      $('teamAInput').value=state.settings.teamA;$('teamBInput').value=state.settings.teamB;
+      $('colorAInput').value=safeColor(state.settings.colorA,defaults.settings.colorA);$('colorBInput').value=safeColor(state.settings.colorB,defaults.settings.colorB);
+      $('soundToggle').checked=!!state.settings.sound;$('vibrationToggle').checked=!!state.settings.vibration;
+      applyTheme();$('settingsBackdrop').classList.add('open');$('closeSettings').focus();
+    }
+    function closeSettings(){$('settingsBackdrop').classList.remove('open');$('settingsBtn').focus();}
+    function saveSettings(){
+      const mins=clamp(Number($('intervalInput').value)||3,.25,60);
+      const elapsed=elapsedNow();state.settings.intervalSeconds=mins*60;
+      state.settings.teamA=$('teamAInput').value.trim().slice(0,20)||'Tím A';state.settings.teamB=$('teamBInput').value.trim().slice(0,20)||'Tím B';
+      state.settings.colorA=safeColor($('colorAInput').value,defaults.settings.colorA);state.settings.colorB=safeColor($('colorBInput').value,defaults.settings.colorB);
+      state.settings.sound=$('soundToggle').checked;state.settings.vibration=$('vibrationToggle').checked;
+      if(state.match.running){state.match.elapsedMs=elapsed;state.match.startedAt=Date.now();}
+      state.match.lastWhistleIndex=Math.floor(elapsed/intervalMs());
+      applyTheme();applyTeams();saveState();updateDisplay();closeSettings();
+    }
+    function setTheme(theme){state.settings.theme=theme;applyTheme();saveState();}
+    function testWhistle(){unlockAudio();playWhistle();}
+
+    $('startPauseBtn').addEventListener('click',startPause);
+    $('continueBtn').addEventListener('click',continueGame);
+    $('resetBtn').addEventListener('click',resetTimer);
+    $('addA').addEventListener('click',()=>changeScore('a',1));$('addB').addEventListener('click',()=>changeScore('b',1));
+    $('minusA').addEventListener('click',()=>changeScore('a',-1));$('minusB').addEventListener('click',()=>changeScore('b',-1));
+    $('settingsBtn').addEventListener('click',openSettings);$('closeSettings').addEventListener('click',closeSettings);
+    $('settingsBackdrop').addEventListener('click',e=>{if(e.target===$('settingsBackdrop'))closeSettings();});
+    $('saveSettingsBtn').addEventListener('click',saveSettings);
+    $('intervalInput').addEventListener('input',()=>{const v=clamp(Number($('intervalInput').value)||3,.25,60);$('intervalPreview').textContent=`Každých ${v} min`;});
+    $('testWhistleBtn').addEventListener('click',testWhistle);
+    $('resetScoreBtn').addEventListener('click',()=>{if(confirm('Naozaj vynulovať skóre oboch tímov?')){state.score={a:0,b:0};applyTeams();saveState();}});
+    document.querySelectorAll('[data-theme-choice]').forEach(btn=>btn.addEventListener('click',()=>setTheme(btn.dataset.themeChoice)));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('settingsBackdrop').classList.contains('open'))closeSettings();}});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();if(state.match.running)acquireWakeLock();}else releaseWakeLock();});
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;$('installBtn').hidden=false;});
+    $('installBtn').addEventListener('click',async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();try{await deferredInstallPrompt.userChoice;}catch(_){}deferredInstallPrompt=null;$('installBtn').hidden=true;});
+    window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true;deferredInstallPrompt=null;});
+    if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+    if(state.match.running){state.match.lastWhistleIndex=Math.floor(Number(state.match.elapsedMs)/intervalMs());if(!state.match.startedAt)state.match.startedAt=Date.now();acquireWakeLock();}
+    applyTheme();applyTeams();startTicker();
+    const scheme=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+    if(scheme){const changed=()=>{if(state.settings.theme==='system')applyTheme();};if(scheme.addEventListener)scheme.addEventListener('change',changed);else if(scheme.addListener)scheme.addListener(changed);}
+  })();
+  </script>
+</body>
+</html>
